@@ -117,21 +117,6 @@ function findVideoMetadata(r: AnyObj): AnyObj | null {
   return null;
 }
 
-function hasHowThisWasMade(r: AnyObj): boolean {
-  const panels = r?.engagementPanels;
-  if (!Array.isArray(panels)) return false;
-  for (const panel of panels) {
-    const items =
-      panel?.engagementPanelSectionListRenderer?.content
-        ?.structuredDescriptionContentRenderer?.items;
-    if (!Array.isArray(items)) continue;
-    if (items.some((item: AnyObj) => item?.howThisWasMadeSectionViewModel)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 function readText(t: AnyObj | undefined): string | null {
   if (!t) return null;
   if (typeof t.simpleText === 'string') return t.simpleText;
@@ -155,10 +140,10 @@ function inspectResponse(r: unknown) {
     (b: AnyObj) => b?.metadataBadgeRenderer?.icon?.iconType
   );
   const autoDubbed = icons.includes(ICON_AUTO_DUBBED);
-  // Fall back to the "How this was made" section if YouTube ever drops the
-  // badge but keeps the disclosure.
-  const ai =
-    icons.includes(ICON_AI) || (!autoDubbed && hasHowThisWasMade(resp));
+  // Only the badge. The "How this was made" section also appears for
+  // auto-dubbed videos, and signed-out responses omit the auto-dub badge, so
+  // only its localized text would tell the two apart.
+  const ai = icons.includes(ICON_AI);
 
   const owner = metadata.owner?.videoOwnerRenderer;
   // Collaborations ("X and 2 more") carry no channel link, only the uploader's
@@ -287,6 +272,53 @@ function currentWatchVideoId(): string | null {
   return url.searchParams.get('v');
 }
 
+// Shorts opened from a Home shelf play in a Shorts page without changing the
+// hash, and their watch-next data never reaches JSON.parse. Read the video ID
+// from the player, and fetch the same watch-next data ourselves.
+function shortsPageVideoId(): string | null {
+  const page = document.querySelector('ytlr-shorts-page');
+  if (!page) return null;
+  const rect = page.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return null;
+  const player = document.getElementById(
+    'ytlr-player__player-container-player'
+  ) as AnyObj | null;
+  try {
+    const id = player?.getVideoData?.()?.video_id;
+    return typeof id === 'string' && id ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+function currentVideoId(): string | null {
+  return currentWatchVideoId() ?? shortsPageVideoId();
+}
+
+const fetching = new Set<string>();
+
+// Signed out on purpose: the AI mark and the channel don't depend on the
+// account, and nothing should touch the viewer's history.
+function fetchVerdict(videoId: string) {
+  if (verdicts.has(videoId) || fetching.has(videoId)) return;
+  const cfg = (window as AnyObj).ytcfg;
+  const key = cfg?.get?.('INNERTUBE_API_KEY');
+  const context = cfg?.get?.('INNERTUBE_CONTEXT');
+  if (!key || !context) return;
+  fetching.add(videoId);
+  fetch(`/youtubei/v1/next?key=${key}&prettyPrint=false`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ context, videoId }),
+    credentials: 'omit'
+  })
+    .then((res) => res.text())
+    // The JSON.parse wrapper records the verdict and refreshes the banner.
+    .then((text) => JSON.parse(text))
+    .catch((err) => console.warn('[ai-label] fetch failed', videoId, err))
+    .then(() => fetching.delete(videoId));
+}
+
 function reasonFor(videoId: string | null): Reason | null {
   const verdict = videoId ? verdicts.get(videoId) : undefined;
   if (!verdict || (videoId && cleared[videoId])) return null;
@@ -328,7 +360,7 @@ function showBanner(reason: Reason) {
 }
 
 function refresh() {
-  const videoId = currentWatchVideoId();
+  const videoId = currentVideoId();
   const reason = configRead('enableAiLabel') ? reasonFor(videoId) : null;
   if (videoId && reason) showBanner(reason);
   else hideBanner();
@@ -386,7 +418,7 @@ function quoted(name: string | null) {
 }
 
 function handleRed() {
-  const videoId = currentWatchVideoId();
+  const videoId = currentVideoId();
   if (!videoId) {
     showPrompt(
       'Open a video first',
@@ -450,7 +482,7 @@ function handleRed() {
 // video only.
 
 function handleYellow() {
-  const videoId = currentWatchVideoId();
+  const videoId = currentVideoId();
   const reason = configRead('enableAiLabel') ? reasonFor(videoId) : null;
   if (!videoId || !reason) {
     showPrompt('This video has no AI banner', '', MESSAGE_MS, 'yellow');
@@ -518,14 +550,26 @@ document.addEventListener('keydown', onKey, true);
 document.addEventListener('keypress', onKey, true);
 document.addEventListener('keyup', onKey, true);
 
-window.addEventListener('hashchange', () => {
-  const videoId = currentWatchVideoId();
+function onVideoChange() {
+  const videoId = currentVideoId();
   if (
     (pendingChannel && pendingChannel.videoId !== videoId) ||
     (pendingClear && pendingClear !== videoId)
   ) {
     hidePrompt();
   }
+  if (videoId && !currentWatchVideoId()) fetchVerdict(videoId);
   refresh();
-});
+}
+
+window.addEventListener('hashchange', onVideoChange);
+
+// Swiping between Shorts changes neither the hash nor anything we listen to.
+let lastVideoId: string | null = null;
+window.setInterval(() => {
+  const videoId = currentVideoId();
+  if (videoId === lastVideoId) return;
+  lastVideoId = videoId;
+  onVideoChange();
+}, 1000);
 configAddChangeListener('enableAiLabel', refresh);
