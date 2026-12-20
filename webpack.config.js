@@ -3,7 +3,9 @@ import { TransformAsyncModulesPlugin } from 'transform-async-modules-webpack-plu
 import TerserPlugin from 'terser-webpack-plugin';
 import pkgJson from './package.json' with { type: 'json' };
 import webpack from 'webpack';
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 
 /**
  * @param input {Buffer<ArrayBufferLike>}
@@ -13,6 +15,29 @@ function transformAppInfo(input) {
   const appInfo = JSON.parse(input.toString());
   appInfo.version = pkgJson.version;
   return JSON.stringify(appInfo, null, 2);
+}
+
+/**
+ * Personal build settings, kept outside the repo: an environment variable, or
+ * a file in ~/.youtube-anti-slop/.
+ * - devmode-token: LG Developer Mode session token, baked in so the app can
+ *   renew its own session. Never commit it or share a build that contains it.
+ * - helper-name: who looks after the TV, named in on-screen messages.
+ * @param {string} envName
+ * @param {string} fileName
+ * @returns {string}
+ */
+function readPersonal(envName, fileName) {
+  const fromEnv = process.env[envName];
+  if (fromEnv !== undefined) return fromEnv.trim();
+  try {
+    return readFileSync(
+      join(homedir(), '.youtube-anti-slop', fileName),
+      'utf8'
+    ).trim();
+  } catch {
+    return '';
+  }
 }
 
 /** @type {(env: Record<string, string>, argv: { mode?: string }) => (import('webpack').Configuration)[]} */
@@ -107,7 +132,13 @@ const makeConfig = (_env, argv) => [
         }
       }),
       new webpack.DefinePlugin({
-        __YTAF_VERSION__: JSON.stringify(pkgJson.version)
+        __YTAF_VERSION__: JSON.stringify(pkgJson.version),
+        __YAS_DEVMODE_TOKEN__: JSON.stringify(
+          readPersonal('YAS_DEVMODE_TOKEN', 'devmode-token')
+        ),
+        __YAS_HELPER_NAME__: JSON.stringify(
+          readPersonal('YAS_HELPER_NAME', 'helper-name')
+        )
       })
     ]
   }

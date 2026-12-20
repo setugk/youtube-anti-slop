@@ -3,3 +3,7 @@
 /dist/
 .DS_Store
 /.vscode/
+
+# YouTube Anti-slop private notes
+/docs
+context.md

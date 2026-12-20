@@ -14,6 +14,9 @@ document.addEventListener(
 
 import './app_api/index';
 import './adblock.js';
+import './ai-label';
+import './devmode-renew';
+import './watch-time';
 import './hooks/json-stringify';
 import './shorts.js';
 import './sponsorblock.js';

@@ -1,6 +1,15 @@
 const CONFIG_KEY = 'ytaf-configuration';
 
 const configOptions = new Map([
+  ['enableAiLabel', { default: true, desc: 'Label AI-generated videos' }],
+  [
+    'hideFlaggedChannels',
+    { default: true, desc: 'Hide channels flagged with the red button' }
+  ],
+  [
+    'enableWatchTimer',
+    { default: true, desc: 'Show daily watch time after the first hour' }
+  ],
   ['enableAdBlock', { default: true, desc: 'Enable ad blocking' }],
   ['upgradeThumbnails', { default: false, desc: 'Upgrade thumbnail quality' }],
   [

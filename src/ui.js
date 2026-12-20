@@ -41,6 +41,22 @@ function getKeyColor(charCode) {
   return null;
 }
 
+function versionText() {
+  let devMode = 'Developer Mode: not checked yet';
+  try {
+    const status = JSON.parse(localStorage.getItem('yas-devmode-status'));
+    if (status?.lastSuccessAt) {
+      const renewed = new Date(status.lastSuccessAt).toLocaleDateString();
+      devMode = `Developer Mode: ${status.hoursLeft} h left, renewed ${renewed}`;
+    } else if (status?.lastAttemptAt) {
+      devMode = 'Developer Mode: renewal failing';
+    }
+  } catch {
+    // Keep the default text.
+  }
+  return `Anti-slop v${__YTAF_VERSION__} · ${devMode}`;
+}
+
 function createConfigCheckbox(key) {
   const elmInput = document.createElement('input');
   elmInput.type = 'checkbox';
@@ -122,6 +138,9 @@ function createOptionsPanel() {
   elmHeading.textContent = 'webOS YouTube Extended';
   elmContainer.appendChild(elmHeading);
 
+  elmContainer.appendChild(createConfigCheckbox('enableAiLabel'));
+  elmContainer.appendChild(createConfigCheckbox('hideFlaggedChannels'));
+  elmContainer.appendChild(createConfigCheckbox('enableWatchTimer'));
   elmContainer.appendChild(createConfigCheckbox('enableAdBlock'));
   elmContainer.appendChild(createConfigCheckbox('upgradeThumbnails'));
   elmContainer.appendChild(createConfigCheckbox('hideLogo'));
@@ -152,7 +171,7 @@ function createOptionsPanel() {
 
   const version = document.createElement('div');
   version.className = 'ytaf-ui-version';
-  version.textContent = `v${__YTAF_VERSION__}`;
+  version.textContent = versionText();
 
   elmContainer.appendChild(version);
 
@@ -173,6 +192,7 @@ function showOptionsPanel(visible) {
 
   if (visible && !optionsPanelVisible) {
     console.debug('Showing and focusing options panel!');
+    optionsPanel.querySelector('.ytaf-ui-version').textContent = versionText();
     optionsPanel.style.display = 'block';
     optionsPanel.focus();
     optionsPanelVisible = true;

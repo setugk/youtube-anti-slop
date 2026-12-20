@@ -1,7 +1,7 @@
 {
-  "name": "youtube-webos",
-  "version": "0.5.3",
-  "description": "Ad-free YouTube app for webOS",
+  "name": "youtube-anti-slop",
+  "version": "0.9.5",
+  "description": "YouTube for LG TVs that labels AI-generated videos. A fork of youtube-webos.",
   "type": "module",
   "main": "index.js",
   "scripts": {
@@ -9,6 +9,7 @@
     "build:dev": "webpack --mode=development",
     "package": "ares-package -n dist",
     "deploy": "node tools/deploy.js",
+    "save-token": "node tools/save-devmode-token.mjs",
     "inspect": "ares-inspect youtube.leanback.v4",
     "launch": "ares-launch youtube.leanback.v4",
     "manifest": "node tools/gen-manifest.cjs youtube.leanback.v4.manifest.json",
@@ -19,10 +20,10 @@
     "lint:prettier": "prettier --check .",
     "lint:all": "pnpm run \"/^lint:(?!all)/\""
   },
-  "repository": "github:webosbrew/youtube-webos",
+  "repository": "github:setugk/youtube-anti-slop",
   "license": "GPL-3.0-only",
-  "bugs": "https://github.com/webosbrew/youtube-webos/issues",
-  "homepage": "https://github.com/webosbrew/youtube-webos#readme",
+  "bugs": "https://github.com/setugk/youtube-anti-slop/issues",
+  "homepage": "https://github.com/setugk/youtube-anti-slop#readme",
   "dependencies": {
     "@babel/runtime-corejs3": "^7.29.2",
     "core-js-pure": "^3.49.0",

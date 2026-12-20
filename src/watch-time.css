@@ -1,0 +1,38 @@
+/* Daily watch time: centered, or just above the AI banner when it shows. */
+
+.yas-watch-time {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 920;
+  max-width: 1120px;
+  padding: 32px 48px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #ffffff;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.22s ease-out;
+}
+
+/* The banner is at least 480px tall, centered: sit 24px above its top. */
+.yas-watch-time--above-banner {
+  top: calc(50% - 240px - 24px);
+  transform: translate(-50%, -100%);
+}
+
+.yas-watch-time--visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yas-watch-time {
+    transition: none;
+  }
+}

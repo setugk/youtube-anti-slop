@@ -1,0 +1,93 @@
+/* Viewport is 1920x1080 CSS px on the TV. */
+
+.yas-ai-banner {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 1120px;
+  min-height: 480px;
+  padding: 48px 48px;
+  border-radius: 24px;
+  background: rgba(255, 214, 10, 0.75);
+  color: #111111;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.22s ease-out;
+}
+
+.yas-ai-banner--visible {
+  opacity: 1;
+}
+
+.yas-ai-banner__title {
+  font-size: 108px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+}
+
+.yas-ai-banner__body {
+  margin-top: 32px;
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: pre-line;
+}
+
+/* Red-button prompt: centered, on top of the banner when both show.
+   Solid red, matching the remote's button; white text is 5.9:1 on #cc0000. */
+
+.yas-flag-prompt {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 950;
+  max-width: 1200px;
+  padding: 32px 48px;
+  border-radius: 16px;
+  background: #cc0000;
+  color: #ffffff;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.22s ease-out;
+}
+
+.yas-flag-prompt--visible {
+  opacity: 1;
+}
+
+.yas-flag-prompt__title {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: pre-line;
+}
+
+.yas-flag-prompt__body:empty {
+  display: none;
+}
+
+.yas-flag-prompt__body {
+  margin-top: 16px;
+  font-size: 32px;
+  line-height: 1.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yas-ai-banner,
+  .yas-flag-prompt {
+    transition: none;
+  }
+}
