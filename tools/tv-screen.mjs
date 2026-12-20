@@ -5,7 +5,7 @@
 // Then:
 //   node tools/tv-screen.mjs <port> eval "<js expression>"
 //   node tools/tv-screen.mjs <port> shot <out.png>
-//   node tools/tv-screen.mjs <port> key Enter|Left|Up|Right|Down|Red
+//   node tools/tv-screen.mjs <port> key Enter|Left|Up|Right|Down|Red|Yellow|Back
 //
 // Screenshots cannot capture the video layer: it shows as white.
 
@@ -44,7 +44,7 @@ function send(method, params = {}) {
   });
 }
 
-const KEYS = { Enter: 13, Left: 37, Up: 38, Right: 39, Down: 40, Red: 403 };
+const KEYS = { Enter: 13, Left: 37, Up: 38, Right: 39, Down: 40, Red: 403, Yellow: 405, Back: 461 };
 
 sock.addEventListener('open', async () => {
   try {
@@ -62,12 +62,14 @@ sock.addEventListener('open', async () => {
     } else if (cmd === 'key') {
       const code = KEYS[/** @type {keyof typeof KEYS} */ (arg)];
       if (!code) throw new Error(`Unknown key ${arg}`);
-      const name =
-        arg === 'Enter'
-          ? 'Enter'
-          : arg === 'Red'
-            ? 'ColorF0Red'
-            : `Arrow${arg}`;
+      /** @type {Record<string, string>} */
+      const special = {
+        Enter: 'Enter',
+        Red: 'ColorF0Red',
+        Yellow: 'ColorF2Yellow',
+        Back: 'GoBack'
+      };
+      const name = special[arg] ?? `Arrow${arg}`;
       const base = {
         windowsVirtualKeyCode: code,
         nativeVirtualKeyCode: code,

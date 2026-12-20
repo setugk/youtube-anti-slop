@@ -1,6 +1,6 @@
 {
   "name": "youtube-anti-slop",
-  "version": "0.9.6",
+  "version": "0.9.7",
   "description": "YouTube for LG TVs that labels AI-generated videos. A fork of youtube-webos.",
   "type": "module",
   "main": "index.js",

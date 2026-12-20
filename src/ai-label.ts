@@ -487,6 +487,10 @@ function isYellow(evt: KeyboardEvent) {
   );
 }
 
+const REPEAT_MS = 500;
+let lastButton: 'red' | 'yellow' | null = null;
+let lastButtonAt = 0;
+
 function onKey(evt: KeyboardEvent) {
   const red = evt.keyCode === RED_KEY || evt.charCode === RED_KEY;
   const yellow = !red && isYellow(evt);
@@ -494,6 +498,13 @@ function onKey(evt: KeyboardEvent) {
   evt.preventDefault();
   evt.stopPropagation();
   if (evt.type !== 'keydown') return;
+  // webOS sends each colour press twice (yellow as 405, then 170), so a quick
+  // repeat of the same button is one press.
+  const button = red ? 'red' : 'yellow';
+  const now = Date.now();
+  if (button === lastButton && now - lastButtonAt < REPEAT_MS) return;
+  lastButton = button;
+  lastButtonAt = now;
   if (red) {
     pendingClear = null;
     handleRed();
