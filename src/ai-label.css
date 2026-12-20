@@ -68,6 +68,13 @@
   opacity: 1;
 }
 
+/* Yellow-button prompt: matches the remote's button. Solid, so it stands out
+   from the 75% banner behind it; #111 text is 14:1 on #ffd60a. */
+.yas-flag-prompt--yellow {
+  background: #ffd60a;
+  color: #111111;
+}
+
 .yas-flag-prompt__title {
   font-size: 44px;
   font-weight: 700;

@@ -10,6 +10,7 @@ It's a modified version of [youtube-webos](https://github.com/webosbrew/youtube-
 
 - **AI banner.** When YouTube marks a video as made with AI, a banner covers the middle of the screen for the whole video.
 - **Red button.** When YouTube misses one, press red twice to flag the channel. Its videos get the banner and disappear from Home, Up Next and search.
+- **Yellow button.** When YouTube marks a video wrongly, press yellow twice to remove the banner from that video only.
 - **Watch time.** After an hour of watching, the TV briefly shows the day's total.
 - **Self-renewal.** LG deletes apps installed this way after 1000 hours unless the session is renewed. This one renews itself.
 

@@ -101,7 +101,7 @@ Ask the user to:
 2. Press the **green** button. The settings screen should show "Anti-slop v" and the version. About 30 seconds after launch, reopening it should show "Developer Mode: 999 h left" or similar. "Renewal failing" or "not checked yet" after a minute means renewal isn't working: fix that before you finish.
 3. Open a video YouTube labels "Made with AI". The banner should cover the middle of the screen.
 
-Then explain the red button: on a video, press it once and again within 8 seconds to flag the channel. Its videos get the banner and disappear from lists loaded after that.
+Then explain the red button: on a video, press it once and again within 8 seconds to flag the channel. Its videos get the banner and disappear from lists loaded after that. The yellow button works the same way and removes the banner from that one video.
 
 ## Updating
 
@@ -154,7 +154,7 @@ Uninstall this app on the TV, or run `./node_modules/.bin/ares-install -d tv --r
 
 The app opens YouTube's TV site and injects `src/userScript.ts`, which wraps `JSON.parse` to read and change YouTube's responses before they're drawn.
 
-- `src/ai-label.ts`: reads YouTube's AI label, shows the banner, handles the red button and hides flagged channels.
+- `src/ai-label.ts`: reads YouTube's AI label, shows the banner, handles the red and yellow buttons and hides flagged channels.
 - `src/watch-time.ts`: daily watch time.
 - `src/devmode-renew.ts`: renews the Developer Mode session.
 - `tools/tv-screen.mjs`: runs JavaScript, takes screenshots and presses keys on the TV.

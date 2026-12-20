@@ -11,8 +11,8 @@ import { configRead, configAddChangeListener } from './config';
  * 2. Someone flagged the video's channel with the red button. Flagged
  *    channels also disappear from Home, Up Next, search and Shorts shelves.
  *
- * The banner stays full size for the whole video, and nothing on the TV
- * removes it: the point is to leave the video.
+ * The banner stays full size for the whole video. The yellow button (press
+ * twice) removes it from one video, for videos YouTube marks wrongly.
  */
 
 const ICON_AI = 'INFO';
@@ -21,7 +21,10 @@ const MAX_REMEMBERED = 300;
 const CONFIRM_WINDOW_MS = 8 * 1000;
 const MESSAGE_MS = 4 * 1000;
 const RED_KEY = 403;
+const YELLOW_KEYS = [405, 170];
 const FLAGGED_KEY = 'yas-flagged-channels';
+const CLEARED_KEY = 'yas-cleared-videos';
+const MAX_CLEARED = 500;
 
 interface Verdict {
   ai: boolean;
@@ -70,6 +73,31 @@ function flagChannel(channelId: string, name: string | null) {
   flagged[channelId] = { name, flaggedAt: Date.now() };
   localStorage.setItem(FLAGGED_KEY, JSON.stringify(flagged));
   console.info('[ai-label] flagged channel', channelId, name);
+}
+
+// ---------------------------------------------------------------------------
+// Videos whose banner was removed with the yellow button, kept on the TV.
+
+function loadCleared(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(CLEARED_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
+const cleared = loadCleared();
+
+function clearVideo(videoId: string) {
+  cleared[videoId] = Date.now();
+  const ids = Object.keys(cleared);
+  if (ids.length > MAX_CLEARED) {
+    ids.sort((a, b) => (cleared[a] ?? 0) - (cleared[b] ?? 0));
+    for (const id of ids.slice(0, ids.length - MAX_CLEARED)) delete cleared[id];
+  }
+  localStorage.setItem(CLEARED_KEY, JSON.stringify(cleared));
+  console.info('[ai-label] cleared video', videoId);
 }
 
 // ---------------------------------------------------------------------------
@@ -261,7 +289,7 @@ function currentWatchVideoId(): string | null {
 
 function reasonFor(videoId: string | null): Reason | null {
   const verdict = videoId ? verdicts.get(videoId) : undefined;
-  if (!verdict) return null;
+  if (!verdict || (videoId && cleared[videoId])) return null;
   if (verdict.ai) return 'youtube';
   if (verdict.channelId && flagged[verdict.channelId]) return 'flagged';
   return null;
@@ -313,13 +341,19 @@ let prompt: HTMLDivElement | null = null;
 let promptTitle: HTMLDivElement | null = null;
 let promptBody: HTMLDivElement | null = null;
 let promptTimer: number | undefined;
+let pendingClear: string | null = null;
 let pendingChannel: {
   id: string;
   name: string | null;
   videoId: string;
 } | null = null;
 
-function showPrompt(title: string, body: string, ms: number) {
+function showPrompt(
+  title: string,
+  body: string,
+  ms: number,
+  color: 'red' | 'yellow' = 'red'
+) {
   if (!prompt) {
     prompt = document.createElement('div');
     prompt.className = 'yas-flag-prompt';
@@ -333,6 +367,7 @@ function showPrompt(title: string, body: string, ms: number) {
   }
   if (promptTitle) promptTitle.textContent = title;
   if (promptBody) promptBody.textContent = body;
+  prompt.classList.toggle('yas-flag-prompt--yellow', color === 'yellow');
   prompt.classList.add('yas-flag-prompt--visible');
 
   clearTimeout(promptTimer);
@@ -342,6 +377,7 @@ function showPrompt(title: string, body: string, ms: number) {
 function hidePrompt() {
   clearTimeout(promptTimer);
   pendingChannel = null;
+  pendingClear = null;
   prompt?.classList.remove('yas-flag-prompt--visible');
 }
 
@@ -409,11 +445,62 @@ function handleRed() {
   pendingChannel = { id: channelId, name: channelName, videoId };
 }
 
+// ---------------------------------------------------------------------------
+// Yellow button: press once to ask, again to remove the banner from this
+// video only.
+
+function handleYellow() {
+  const videoId = currentWatchVideoId();
+  const reason = configRead('enableAiLabel') ? reasonFor(videoId) : null;
+  if (!videoId || !reason) {
+    showPrompt('This video has no AI banner', '', MESSAGE_MS, 'yellow');
+    return;
+  }
+
+  if (pendingClear === videoId) {
+    clearVideo(videoId);
+    hidePrompt();
+    showPrompt(
+      'Removed the AI banner',
+      'From this video only.',
+      MESSAGE_MS,
+      'yellow'
+    );
+    refresh();
+    return;
+  }
+
+  hidePrompt();
+  showPrompt(
+    'To remove the AI banner from this video,\npress the yellow button again',
+    '',
+    CONFIRM_WINDOW_MS,
+    'yellow'
+  );
+  pendingClear = videoId;
+}
+
+function isYellow(evt: KeyboardEvent) {
+  return (
+    YELLOW_KEYS.indexOf(evt.keyCode) !== -1 ||
+    YELLOW_KEYS.indexOf(evt.charCode) !== -1
+  );
+}
+
 function onKey(evt: KeyboardEvent) {
-  if (evt.keyCode !== RED_KEY && evt.charCode !== RED_KEY) return;
+  const red = evt.keyCode === RED_KEY || evt.charCode === RED_KEY;
+  const yellow = !red && isYellow(evt);
+  if (!red && !yellow) return;
   evt.preventDefault();
   evt.stopPropagation();
-  if (evt.type === 'keydown') handleRed();
+  if (evt.type !== 'keydown') return;
+  if (red) {
+    pendingClear = null;
+    handleRed();
+  } else {
+    pendingChannel = null;
+    handleYellow();
+  }
 }
 
 document.addEventListener('keydown', onKey, true);
@@ -421,7 +508,11 @@ document.addEventListener('keypress', onKey, true);
 document.addEventListener('keyup', onKey, true);
 
 window.addEventListener('hashchange', () => {
-  if (pendingChannel && pendingChannel.videoId !== currentWatchVideoId()) {
+  const videoId = currentWatchVideoId();
+  if (
+    (pendingChannel && pendingChannel.videoId !== videoId) ||
+    (pendingClear && pendingClear !== videoId)
+  ) {
     hidePrompt();
   }
   refresh();
